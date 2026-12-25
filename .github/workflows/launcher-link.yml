@@ -1,0 +1,70 @@
+name: Refresh launcher download
+
+on:
+  release:
+    types: [published, released]
+  workflow_dispatch:
+
+concurrency: launcher-download
+
+jobs:
+  refresh:
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.release.tag_name, 'launcher-v') && !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Link the README to the highest stable Windows launcher
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        shell: python
+        run: |
+          import base64, json, os, re, subprocess, time
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          def api(path, *args, body=None):
+              return json.loads(subprocess.check_output(
+                  ["gh", "api", f"repos/{repo}/{path}", *args],
+                  input=json.dumps(body).encode() if body else None))
+
+          # Read all pages. Release order and GitHub's "latest" refer to the game.
+          def version(tag):
+              match = re.fullmatch(r"launcher-v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", tag)
+              return tuple(map(int, match.groups())) if match else None
+
+          expected = version(os.getenv("RELEASE_TAG", ""))
+          for attempt in range(5):
+              pages = api("releases?per_page=100", "--paginate", "--slurp")
+              candidates = [r for page in pages for r in page if not r["draft"]
+                            and not r["prerelease"] and version(r["tag_name"])]
+              top = max(candidates, key=lambda r: version(r["tag_name"]), default=None)
+              if top and top.get("immutable") and (not expected or version(top["tag_name"]) >= expected):
+                  break
+              time.sleep(3)
+          else:
+              raise SystemExit("Could not confirm the latest stable launcher release")
+
+          tag = top["tag_name"]
+          url = f"https://github.com/{repo}/releases/download/{tag}/AftershockLauncher.exe"
+          if not any(a["browser_download_url"] == url and a["state"] == "uploaded"
+                     and a["size"] > 0 and re.fullmatch(r"sha256:[0-9a-f]{64}", a.get("digest") or "")
+                     for a in top["assets"]):
+              raise SystemExit(f"Missing or incomplete launcher asset for {tag}")
+
+          path = "contents/README.md"
+          file = api(path)
+          original = base64.b64decode(file["content"]).decode()
+          prefix = f"[Download the Windows launcher](https://github.com/{repo}/releases/download/"
+          pattern = re.escape(prefix) + r"(launcher-v[0-9.]+)/AftershockLauncher\.exe\)"
+          links = re.findall(pattern, original)
+          if len(links) != 1 or not version(links[0]) or version(links[0]) > version(tag):
+              raise SystemExit("Unexpected launcher link or attempted downgrade")
+          updated = re.sub(pattern, f"[Download the Windows launcher]({url})", original)
+          if original != updated:
+              api(path, "--method", "PUT", "--input", "-", body={
+                  "message": f"Update the Windows download to {tag}",
+                  "sha": file["sha"],
+                  "content": base64.b64encode(updated.encode()).decode()
+              })
+          print(url)
