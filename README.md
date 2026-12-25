@@ -2,7 +2,7 @@
 
 One pilot hunts a crew of runners across Breakwater District. Play solo or with up to five friends on a local network.
 
-**[Download the Windows launcher](https://github.com/precrafter/aftershock-updates/releases/latest/download/AftershockLauncher.exe)** · [Latest game release](https://github.com/precrafter/aftershock-updates/releases/latest) · [All versions](https://github.com/precrafter/aftershock-updates/releases)
+**[Download the Windows launcher](https://github.com/precrafter/aftershock-updates/releases/download/launcher-v1.1.1/AftershockLauncher.exe)** · [Latest game release](https://github.com/precrafter/aftershock-updates/releases/latest) · [All versions](https://github.com/precrafter/aftershock-updates/releases)
 
 ## Install and play
 
@@ -10,7 +10,7 @@ One pilot hunts a crew of runners across Breakwater District. Play solo or with 
 2. Open the launcher and select **Install**, then **Play**. The game lives in the adjacent `Aftershock-Windows` folder.
 3. Check the version on the game menu before joining friends. Everyone needs the same build.
 
-To use an existing game folder, put the launcher beside it. If you have launcher 1.0.0, close it and replace it with the download above once. Version 1.1.0 and later can update themselves.
+Use the launcher link above for the latest fixes. The launcher bundled with a game release may be older. To use an existing game folder, put the launcher beside it. If you have launcher 1.0.0, close it and replace it with the download above once. Version 1.1.0 and later can update themselves.
 
 ## Updates and previous builds
 
